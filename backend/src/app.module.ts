@@ -55,13 +55,18 @@ import { AppController } from './app.controller';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
+        const url = config.get<string>('database.url');
         return {
           type: 'postgres',
-          host: config.get<string>('database.host'),
-          port: config.get<number>('database.port'),
-          username: config.get<string>('database.user'),
-          password: config.get<string>('database.password'),
-          database: config.get<string>('database.name'),
+          ...(url
+            ? { url }
+            : {
+                host: config.get<string>('database.host'),
+                port: config.get<number>('database.port'),
+                username: config.get<string>('database.user'),
+                password: config.get<string>('database.password'),
+                database: config.get<string>('database.name'),
+              }),
           ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
           entities: [
             User,
