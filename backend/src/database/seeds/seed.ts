@@ -18,6 +18,7 @@ import {
   UtilityBill,
   BillStatus,
   Subscription,
+  Loan,
 } from '../entities';
 import { UserRole, CurrencyCode } from '../../common/enums';
 
@@ -226,11 +227,15 @@ async function runSeed() {
 
   const dataSource = new DataSource({
     type: 'postgres',
-    host: process.env.DATABASE_HOST,
-    port: parseInt(process.env.DATABASE_PORT || '5432', 10),
-    username: process.env.DATABASE_USER,
-    password: process.env.DATABASE_PASSWORD,
-    database: process.env.DATABASE_NAME || 'defaultdb',
+    ...(dbUrl
+      ? { url: dbUrl }
+      : {
+          host: process.env.DATABASE_HOST,
+          port: parseInt(process.env.DATABASE_PORT || '5432', 10),
+          username: process.env.DATABASE_USER,
+          password: process.env.DATABASE_PASSWORD,
+          database: process.env.DATABASE_NAME || 'defaultdb',
+        }),
     ssl: isSsl ? { rejectUnauthorized: false } : false,
     entities: [
       User,
@@ -245,6 +250,7 @@ async function runSeed() {
       SystemSetting,
       UtilityBill,
       Subscription,
+      Loan,
     ],
     synchronize: true,
   });
