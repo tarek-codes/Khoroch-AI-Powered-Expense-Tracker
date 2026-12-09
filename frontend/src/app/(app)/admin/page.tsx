@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import * as Tabs from '@radix-ui/react-tabs';
@@ -17,10 +18,9 @@ import {
 import { api } from '@/lib/api';
 import { useAppStore } from '@/store/appStore';
 import { translations, formatMoney, formatUserName } from '@/lib/i18n';
-import { Sidebar } from '@/components/Sidebar';
 import { HeaderControls } from '@/components/HeaderControls';
-import { VoiceModal } from '@/components/VoiceModal';
-import { ReceiptModal } from '@/components/ReceiptModal';
+const VoiceModal = dynamic(() => import('@/components/VoiceModal').then((m) => m.VoiceModal), { ssr: false });
+const ReceiptModal = dynamic(() => import('@/components/ReceiptModal').then((m) => m.ReceiptModal), { ssr: false });
 import { toast } from 'sonner';
 
 export default function AdminPage() {
@@ -124,13 +124,8 @@ export default function AdminPage() {
       className="min-h-screen flex transition-colors duration-150"
       style={{ backgroundColor: 'var(--bg-page)', color: 'var(--text-primary)' }}
     >
-      <Sidebar
-        onOpenVoiceModal={() => setIsVoiceOpen(true)}
-        onOpenReceiptModal={() => setIsReceiptOpen(true)}
-      />
-
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <main className="p-8 space-y-6 max-w-[1600px] w-full">
+        <main className="p-4 pb-24 sm:p-8 space-y-6 max-w-[1600px] w-full">
           <Tabs.Root value={tab} onValueChange={setTab} className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>

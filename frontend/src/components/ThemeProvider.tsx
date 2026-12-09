@@ -3,6 +3,10 @@
 import { useEffect } from 'react';
 import { useAppStore } from '@/store/appStore';
 import { Toaster } from 'sonner';
+import { Theme } from '@astryxdesign/core/theme';
+import { LinkProvider } from '@astryxdesign/core/Link';
+import NextLink from 'next/link';
+import { themes, defaultThemeSlug } from '@/astryx-themes';
 
 export default function ThemeProvider({ children }: { children: React.ReactNode }) {
   const { theme, setTheme, setLocale, setUser, setFontFamily, setHydrated, fontFamily } = useAppStore();
@@ -63,7 +67,11 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
           },
         }}
       />
-      {children}
+      <Theme theme={themes[defaultThemeSlug]} mode={theme}>
+        <LinkProvider component={NextLink as any}>
+        {children}
+        </LinkProvider>
+      </Theme>
     </>
   );
 }

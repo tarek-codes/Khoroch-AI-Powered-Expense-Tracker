@@ -31,6 +31,7 @@ export default function LoginPage() {
     try {
       setLoading(true);
       const res: any = await api.post('/auth/login', { email, password });
+      sessionStorage.removeItem('khoroch_dash');
       setUser(res.data.user, res.data.accessToken);
       toast.success(res.message || 'Login successful!');
       router.push('/dashboard');

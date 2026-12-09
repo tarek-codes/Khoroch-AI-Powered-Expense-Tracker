@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { Locale } from '@/lib/i18n';
+import { clearApiCache } from '@/lib/api';
 
 export interface User {
   id: string;
@@ -94,6 +95,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (typeof window !== 'undefined') {
       localStorage.removeItem('khoroch_token');
       localStorage.removeItem('khoroch_user');
+      clearApiCache();
+      sessionStorage.removeItem('khoroch_dash'); // never show the previous user's numbers to the next login
     }
     set({ user: null, token: null });
   },

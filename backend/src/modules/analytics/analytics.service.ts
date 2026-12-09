@@ -17,42 +17,37 @@ export class AnalyticsService {
     const currentMonth = month || now.getMonth() + 1;
     const currentYear = year || now.getFullYear();
 
-    const budget = await this.budgetRepository.findOne({
+    // Date range instead of EXTRACT() so the (userId, isConfirmed, expenseDate) index can be used.
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const monthStart = `${currentYear}-${pad(currentMonth)}-01`;
+    const monthEnd =
+      currentMonth === 12
+        ? `${currentYear + 1}-01-01`
+        : `${currentYear}-${pad(currentMonth + 1)}-01`;
+    const inMonth = 'expense.expenseDate >= :monthStart AND expense.expenseDate < :monthEnd';
+
+    const budgetP = this.budgetRepository.findOne({
       where: { userId, month: currentMonth, year: currentYear },
     });
 
-    const startingBalance = Number(budget?.startingBalance || 0);
-
-    const expenseQuery = await this.expenseRepository
+    const expenseP = this.expenseRepository
       .createQueryBuilder('expense')
       .select('SUM(expense.amount)', 'total')
       .where('expense.userId = :userId', { userId })
-      .andWhere('EXTRACT(MONTH FROM expense.expenseDate) = :month', {
-        month: currentMonth,
-      })
-      .andWhere('EXTRACT(YEAR FROM expense.expenseDate) = :year', {
-        year: currentYear,
-      })
+      .andWhere(inMonth, { monthStart, monthEnd })
       .andWhere('expense.isConfirmed = true')
       .getRawOne();
 
-    const totalSpent = parseFloat(expenseQuery?.total || '0');
-    const remainingBalance = startingBalance - totalSpent;
-    const spendingPercentage =
-      startingBalance > 0
-        ? parseFloat(((totalSpent / startingBalance) * 100).toFixed(2))
-        : 0;
-
     // Recent 5 expenses
-    const recentExpenses = await this.expenseRepository.find({
+    const recentP = this.expenseRepository.find({
       where: { userId, isConfirmed: true },
-      relations: ['category', 'paymentMethod'],
+      relations: { category: true, paymentMethod: true },
       order: { expenseDate: 'DESC', createdAt: 'DESC' },
       take: 5,
     });
 
     // Top categories for this month
-    const topCategoriesRaw = await this.expenseRepository
+    const topP = this.expenseRepository
       .createQueryBuilder('expense')
       .innerJoin('expense.category', 'category')
       .select('category.id', 'categoryId')
@@ -62,12 +57,7 @@ export class AnalyticsService {
       .addSelect('category.icon', 'categoryIcon')
       .addSelect('SUM(expense.amount)', 'totalSpent')
       .where('expense.userId = :userId', { userId })
-      .andWhere('EXTRACT(MONTH FROM expense.expenseDate) = :month', {
-        month: currentMonth,
-      })
-      .andWhere('EXTRACT(YEAR FROM expense.expenseDate) = :year', {
-        year: currentYear,
-      })
+      .andWhere(inMonth, { monthStart, monthEnd })
       .andWhere('expense.isConfirmed = true')
       .groupBy('category.id')
       .addGroupBy('category.name')
@@ -76,6 +66,17 @@ export class AnalyticsService {
       .addGroupBy('category.icon')
       .orderBy('"totalSpent"', 'DESC')
       .getRawMany();
+
+    // The four queries are independent, so run them together.
+    const [budget, expenseQuery, recentExpenses, topCategoriesRaw] = await Promise.all([budgetP, expenseP, recentP, topP]);
+
+    const startingBalance = Number(budget?.startingBalance || 0);
+    const totalSpent = parseFloat(expenseQuery?.total || '0');
+    const remainingBalance = startingBalance - totalSpent;
+    const spendingPercentage =
+      startingBalance > 0
+        ? parseFloat(((totalSpent / startingBalance) * 100).toFixed(2))
+        : 0;
 
     const topCategories = topCategoriesRaw.map((tc) => {
       const catTotal = parseFloat(tc.totalSpent || '0');

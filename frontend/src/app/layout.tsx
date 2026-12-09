@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Baloo_Da_2, Outfit, Inter, Poppins, Roboto } from 'next/font/google';
 import { GeistMono } from 'geist/font/mono';
 import './globals.css';
+import '@astryxdesign/core/reset.css';
+import '@astryxdesign/core/astryx.css';
 import ThemeProvider from '@/components/ThemeProvider';
 
 const plusJakartaSans = Plus_Jakarta_Sans({

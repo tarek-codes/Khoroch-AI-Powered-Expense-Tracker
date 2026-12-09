@@ -98,8 +98,7 @@ export class AuthService {
   async refresh(refreshToken: string) {
     try {
       const refreshSecret =
-        this.configService.get<string>('jwt.refreshSecret') ||
-        'defaultRefreshKeyForKhorochApp2026';
+        this.configService.get<string>('jwt.refreshSecret');
       const payload = this.jwtService.verify(refreshToken, {
         secret: refreshSecret,
       });
@@ -126,15 +125,13 @@ export class AuthService {
 
     const accessToken = this.jwtService.sign(payload, {
       secret:
-        this.configService.get<string>('jwt.secret') ||
-        'defaultSecretKeyForKhorochApp2026',
+        this.configService.get<string>('jwt.secret'),
       expiresIn: (this.configService.get<string>('jwt.expiresIn') || '15m') as any,
     });
 
     const refreshToken = this.jwtService.sign(payload, {
       secret:
-        this.configService.get<string>('jwt.refreshSecret') ||
-        'defaultRefreshKeyForKhorochApp2026',
+        this.configService.get<string>('jwt.refreshSecret'),
       expiresIn:
         (this.configService.get<string>('jwt.refreshExpiresIn') || '7d') as any,
     });

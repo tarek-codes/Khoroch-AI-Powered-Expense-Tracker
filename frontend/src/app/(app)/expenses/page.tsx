@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -14,19 +15,17 @@ import {
   CaretRight,
   Plus,
   ArrowClockwise,
-  CreditCard,
   Eye,
 } from '@phosphor-icons/react';
 import { api } from '@/lib/api';
 import { useAppStore } from '@/store/appStore';
 import { translations, formatMoney, toBengaliNumber } from '@/lib/i18n';
-import { Sidebar } from '@/components/Sidebar';
 import { HeaderControls } from '@/components/HeaderControls';
-import { VoiceModal } from '@/components/VoiceModal';
-import { ReceiptModal } from '@/components/ReceiptModal';
+const VoiceModal = dynamic(() => import('@/components/VoiceModal').then((m) => m.VoiceModal), { ssr: false });
+const ReceiptModal = dynamic(() => import('@/components/ReceiptModal').then((m) => m.ReceiptModal), { ssr: false });
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { PaymentMethodLogo } from '@/components/PaymentMethodLogo';
-import { AddExpenseModal } from '@/components/AddExpenseModal';
+const AddExpenseModal = dynamic(() => import('@/components/AddExpenseModal').then((m) => m.AddExpenseModal), { ssr: false });
 import { toast } from 'sonner';
 
 export default function ExpensesPage() {
@@ -140,13 +139,8 @@ export default function ExpensesPage() {
       className="min-h-screen flex transition-colors duration-150"
       style={{ backgroundColor: 'var(--bg-page)', color: 'var(--text-primary)' }}
     >
-      <Sidebar
-        onOpenVoiceModal={() => setIsVoiceOpen(true)}
-        onOpenReceiptModal={() => setIsReceiptOpen(true)}
-      />
-
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <main className="p-6 lg:p-8 space-y-6 max-w-[1520px] w-full mx-auto dashboard-scaled-text">
+        <main className="p-4 pb-24 sm:p-6 lg:p-8 space-y-6 max-w-[1520px] w-full mx-auto dashboard-scaled-text">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -176,7 +170,7 @@ export default function ExpensesPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 onClick={() => setIsAddOpen(true)}
                 className="btn-accent flex items-center gap-2 text-xs font-extrabold px-4.5 py-2.5 rounded-xl shadow-xs"

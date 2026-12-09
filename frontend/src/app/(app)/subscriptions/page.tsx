@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Lightning,
+  Sparkle,
   Plus,
   CheckCircle,
   Clock,
@@ -11,35 +11,30 @@ import {
   MagnifyingGlass,
   Check,
   CalendarBlank,
-  CreditCard,
-  Building,
-  HouseLine,
-  WifiHigh,
-  Flame,
-  Drop,
-  Phone,
-  TrashSimple,
-  Receipt,
-  Sparkle,
+  FilmStrip,
+  MusicNotes,
+  Cpu,
+  Barbell,
+  BookOpen,
+  CloudCheck,
+  ArrowsClockwise,
   CaretLeft,
   CaretRight,
-  FileText,
 } from '@phosphor-icons/react';
 import { api } from '@/lib/api';
 import { useAppStore } from '@/store/appStore';
 import { translations, formatMoney, toBengaliNumber } from '@/lib/i18n';
-import { Sidebar } from '@/components/Sidebar';
 import { HeaderControls } from '@/components/HeaderControls';
 import { toast } from 'sonner';
 
-export default function BillsPage() {
+export default function SubscriptionsPage() {
   const router = useRouter();
   const { user, isHydrated, locale } = useAppStore();
   const t = translations[locale];
 
-  const [bills, setBills] = useState<any[]>([]);
+  const [subscriptions, setSubscriptions] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>({
-    totalBillsAmount: 0,
+    totalSubsAmount: 0,
     paidAmount: 0,
     unpaidAmount: 0,
     paidCount: 0,
@@ -53,20 +48,19 @@ export default function BillsPage() {
   const [page, setPage] = useState(1);
   const pageSize = 5;
 
-  // Add Bill Modal state
+  // Add Subscription Modal state
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
-    receiverName: '',
-    category: 'Electricity',
+    serviceName: '',
+    category: 'Entertainment',
     amount: '',
     billingMonth: new Date().toISOString().slice(0, 7),
-    dueDate: '',
+    billingCycle: 'monthly',
+    renewalDate: '',
     notes: '',
   });
 
-  const [isVoiceOpen, setIsVoiceOpen] = useState(false);
-  const [isReceiptOpen, setIsReceiptOpen] = useState(false);
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -74,10 +68,10 @@ export default function BillsPage() {
       router.push('/login');
       return;
     }
-    fetchBills();
+    fetchSubscriptions();
   }, [user, isHydrated, selectedMonth, activeTab]);
 
-  const fetchBills = async () => {
+  const fetchSubscriptions = async () => {
     try {
       setLoading(true);
       const params: any = {
@@ -89,11 +83,11 @@ export default function BillsPage() {
       if (search) {
         params.search = search;
       }
-      const res: any = await api.get('/bills', { params });
-      setBills(res.data?.items || []);
+      const res: any = await api.get('/subscriptions', { params });
+      setSubscriptions(res.data?.items || []);
       setSummary(res.data?.summary || {});
     } catch (err: any) {
-      toast.error('Failed to load utility bills');
+      toast.error('Failed to load subscriptions');
     } finally {
       setLoading(false);
     }
@@ -101,71 +95,73 @@ export default function BillsPage() {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchBills();
+    fetchSubscriptions();
   };
 
-  const handleCreateBill = async (e: React.FormEvent) => {
+  const handleCreateSub = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.receiverName || !formData.amount) {
-      toast.error(locale === 'bn' ? 'অনুগ্রহ করে প্রাপকের নাম ও টাকার পরিমাণ দিন' : 'Please enter receiver name and amount');
+    if (!formData.serviceName || !formData.amount) {
+      toast.error(locale === 'bn' ? 'অনুগ্রহ করে সার্ভিসের নাম ও টাকার পরিমাণ দিন' : 'Please enter service name and amount');
       return;
     }
 
     try {
       setSubmitting(true);
-      await api.post('/bills', {
-        receiverName: formData.receiverName,
+      await api.post('/subscriptions', {
+        serviceName: formData.serviceName,
         category: formData.category,
         amount: parseFloat(formData.amount),
         billingMonth: formData.billingMonth,
-        dueDate: formData.dueDate || undefined,
+        billingCycle: formData.billingCycle,
+        renewalDate: formData.renewalDate || undefined,
         notes: formData.notes || undefined,
       });
 
-      toast.success(locale === 'bn' ? 'ইউটিলিটি বিল যোগ করা হয়েছে' : 'Utility bill added successfully');
+      toast.success(locale === 'bn' ? 'সাবস্ক্রিপশন যোগ করা হয়েছে' : 'Subscription added successfully');
       setIsAddOpen(false);
       setFormData({
-        receiverName: '',
-        category: 'Electricity',
+        serviceName: '',
+        category: 'Entertainment',
         amount: '',
         billingMonth: selectedMonth,
-        dueDate: '',
+        billingCycle: 'monthly',
+        renewalDate: '',
         notes: '',
       });
-      fetchBills();
+      fetchSubscriptions();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to add bill');
+      toast.error(err.message || 'Failed to add subscription');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleTogglePay = async (bill: any) => {
+  const handleTogglePay = async (sub: any) => {
     try {
-      const res: any = await api.patch(`/bills/${bill.id}/pay`, {});
-      if (bill.status === 'unpaid') {
+      await api.patch(`/subscriptions/${sub.id}/pay`, {});
+      if (sub.status === 'unpaid') {
         toast.success(
           locale === 'bn'
-            ? `বিল পরিশোধ সম্পন্ন! ৳${toBengaliNumber(bill.amount)} ব্যালেন্স থেকে কাটা হয়েছে`
-            : `Bill paid! ৳${bill.amount} deducted from budget balance`
+            ? `সাবস্ক্রিপশন ফি পরিশোধিত! ৳${toBengaliNumber(sub.amount)} ব্যালেন্স থেকে কাটা হয়েছে`
+            : `Subscription paid! ৳${sub.amount} deducted from budget balance`
         );
       } else {
-        toast.info(locale === 'bn' ? 'বিলটি বকেয়া হিসেবে চিহ্নিত করা হয়েছে' : 'Bill marked as unpaid');
+        toast.info(locale === 'bn' ? 'সাবস্ক্রিপশনটি বকেয়া হিসেবে চিহ্নিত করা হয়েছে' : 'Subscription marked as unpaid');
       }
-      fetchBills();
+      fetchSubscriptions();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to update bill payment status');
+      toast.error(err.message || 'Failed to update subscription status');
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm(locale === 'bn' ? 'আপনি কি এই বিলটি মুছে ফেলতে চান?' : 'Are you sure you want to delete this bill?')) return;
+    if (!confirm(locale === 'bn' ? 'আপনি কি এই সাবস্ক্রিপশনটি মুছে ফেলতে চান?' : 'Are you sure you want to delete this subscription?')) return;
     try {
-      await api.delete(`/bills/${id}`);
-      toast.success(locale === 'bn' ? 'বিল মুছে ফেলা হয়েছে' : 'Bill deleted');
-      fetchBills();
+      await api.delete(`/subscriptions/${id}`);
+      toast.success(locale === 'bn' ? 'সাবস্ক্রিপশন মুছে ফেলা হয়েছে' : 'Subscription deleted');
+      fetchSubscriptions();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to delete bill');
+      toast.error(err.message || 'Failed to delete subscription');
     }
   };
 
@@ -177,16 +173,28 @@ export default function BillsPage() {
     );
   }
 
-  const getCategoryIcon = (categoryName: string) => {
-    const cat = categoryName?.toLowerCase() || '';
-    if (cat.includes('elect') || cat.includes('কারেন্ট') || cat.includes('বিদ্যুৎ')) return <Lightning size={16} weight="bold" className="text-amber-500" />;
-    if (cat.includes('water') || cat.includes('পানি') || cat.includes('wasa')) return <Drop size={16} weight="bold" className="text-blue-500" />;
-    if (cat.includes('gas') || cat.includes('গ্যাস') || cat.includes('titas')) return <Flame size={16} weight="bold" className="text-orange-500" />;
-    if (cat.includes('inter') || cat.includes('wifi') || cat.includes('ইন্টারনেট')) return <WifiHigh size={16} weight="bold" className="text-indigo-500" />;
-    if (cat.includes('phone') || cat.includes('mobile') || cat.includes('টেলিফোন')) return <Phone size={16} weight="bold" className="text-emerald-500" />;
-    if (cat.includes('house') || cat.includes('rent') || cat.includes('ভাড়া')) return <HouseLine size={16} weight="bold" className="text-purple-500" />;
-    if (cat.includes('waste') || cat.includes('ময়লা')) return <TrashSimple size={16} weight="bold" className="text-zinc-500" />;
-    return <Building size={16} weight="bold" className="text-teal-500" />;
+  const getServiceIcon = (serviceName: string, categoryName: string) => {
+    const s = serviceName?.toLowerCase() || '';
+    const c = categoryName?.toLowerCase() || '';
+    if (s.includes('netflix') || s.includes('prime') || s.includes('disney') || s.includes('chorki') || s.includes('hoichoi') || c.includes('stream') || c.includes('movie')) {
+      return <FilmStrip size={16} weight="bold" className="text-red-500" />;
+    }
+    if (s.includes('spotify') || s.includes('apple music') || s.includes('youtube') || c.includes('music')) {
+      return <MusicNotes size={16} weight="bold" className="text-emerald-500" />;
+    }
+    if (s.includes('chatgpt') || s.includes('openai') || s.includes('claude') || s.includes('midjourney') || c.includes('ai') || c.includes('software')) {
+      return <Cpu size={16} weight="bold" className="text-purple-500" />;
+    }
+    if (s.includes('gym') || s.includes('fitness') || c.includes('health')) {
+      return <Barbell size={16} weight="bold" className="text-orange-500" />;
+    }
+    if (s.includes('github') || s.includes('aws') || s.includes('cloud') || s.includes('domain') || s.includes('hosting')) {
+      return <CloudCheck size={16} weight="bold" className="text-blue-500" />;
+    }
+    if (c.includes('edu') || s.includes('coursera') || s.includes('udemy')) {
+      return <BookOpen size={16} weight="bold" className="text-amber-500" />;
+    }
+    return <Sparkle size={16} weight="bold" className="text-teal-500" />;
   };
 
   return (
@@ -194,10 +202,8 @@ export default function BillsPage() {
       className="min-h-screen flex transition-colors duration-150"
       style={{ backgroundColor: 'var(--bg-page)', color: 'var(--text-primary)' }}
     >
-      <Sidebar />
-
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <main className="p-6 lg:p-8 space-y-6 max-w-[1520px] w-full mx-auto dashboard-scaled-text">
+        <main className="p-4 pb-24 sm:p-6 lg:p-8 space-y-6 max-w-[1520px] w-full mx-auto dashboard-scaled-text">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -206,10 +212,10 @@ export default function BillsPage() {
                   className="w-10 h-10 rounded-2xl flex items-center justify-center shadow-xs"
                   style={{ backgroundColor: 'var(--accent-subtle)', color: 'var(--accent)' }}
                 >
-                  <Lightning size={22} weight="bold" />
+                  <Sparkle size={22} weight="bold" />
                 </div>
                 <h1 className="text-2xl font-extrabold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-                  {t.utilityBills || 'Utility Bills'}
+                  {t.recurringSubscriptions || 'Subscriptions & Memberships'}
                 </h1>
                 <span
                   className="text-xs px-3 py-1 rounded-full font-extrabold tabular-nums shadow-2xs"
@@ -219,17 +225,17 @@ export default function BillsPage() {
                     border: '1px solid var(--border-primary)',
                   }}
                 >
-                  {locale === 'bn' ? toBengaliNumber(summary.totalCount || 0) : summary.totalCount || 0} {locale === 'bn' ? 'টি বিল' : 'Bills'}
+                  {locale === 'bn' ? toBengaliNumber(summary.totalCount || 0) : summary.totalCount || 0} {locale === 'bn' ? 'টি সাবস্ক্রিপশন' : 'Active'}
                 </span>
               </div>
               <p className="text-xs mt-1 font-semibold" style={{ color: 'var(--text-muted)' }}>
                 {locale === 'bn'
-                  ? 'মাসিক বিদ্যুৎ, পানি, গ্যাস, ইন্টারনেট বিল ট্র্যাক করুন এবং এক ক্লিকে ব্যালেন্স সমন্বয় করুন'
-                  : 'Track and manage electricity, water, internet, and utility bills with 1-click balance deduction'}
+                  ? 'Netflix, Spotify, ChatGPT, Gym ও ক্লাউড সাবস্ক্রিপশন ট্র্যাক করুন এবং ১-ক্লিকে পেইড করে ব্যালেন্স সমন্বয় করুন'
+                  : 'Track and manage recurring digital subscriptions with renewal dates and 1-click balance deduction'}
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               {/* Month selector */}
               <input
                 type="month"
@@ -248,7 +254,7 @@ export default function BillsPage() {
                 className="btn-accent flex items-center gap-2 text-xs font-extrabold px-4.5 py-2.5 rounded-xl shadow-xs cursor-pointer"
               >
                 <Plus size={15} weight="bold" />
-                <span>{t.addBill || 'Add Bill'}</span>
+                <span>{t.addSubscription || 'Add Subscription'}</span>
               </button>
               <HeaderControls />
             </div>
@@ -256,7 +262,7 @@ export default function BillsPage() {
 
           {/* KPI Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {/* Total Bills */}
+            {/* Total Subscriptions Cost */}
             <div
               className="p-5 rounded-2xl border shadow-xs transition-all flex flex-col justify-between"
               style={{
@@ -266,23 +272,23 @@ export default function BillsPage() {
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  {t.totalBills || 'Total Bills'} ({selectedMonth})
+                  {t.totalSubscriptions || 'Total Subscriptions'} ({selectedMonth})
                 </span>
-                <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
-                  <Lightning size={18} weight="bold" />
+                <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center">
+                  <Sparkle size={18} weight="bold" />
                 </div>
               </div>
               <div className="mt-3">
                 <div className="text-2xl font-black tracking-tight" style={{ color: 'var(--text-primary)' }}>
-                  {formatMoney(summary.totalBillsAmount || 0, locale)}
+                  {formatMoney(summary.totalSubsAmount || 0, locale)}
                 </div>
                 <div className="text-[11px] font-bold mt-1" style={{ color: 'var(--text-secondary)' }}>
-                  {locale === 'bn' ? toBengaliNumber(summary.totalCount || 0) : summary.totalCount || 0} {locale === 'bn' ? 'টি বিল মোট' : 'total items'}
+                  {locale === 'bn' ? toBengaliNumber(summary.totalCount || 0) : summary.totalCount || 0} {locale === 'bn' ? 'টি সাবস্ক্রিপশন মোট' : 'total items'}
                 </div>
               </div>
             </div>
 
-            {/* Unpaid Bills */}
+            {/* Unpaid / Upcoming */}
             <div
               className="p-5 rounded-2xl border shadow-xs transition-all flex flex-col justify-between"
               style={{
@@ -292,7 +298,7 @@ export default function BillsPage() {
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-rose-500">
-                  {t.unpaidBills || 'Unpaid / Due'}
+                  {t.unpaidSubscriptions || 'Unpaid / Due This Month'}
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center">
                   <Clock size={18} weight="bold" />
@@ -303,12 +309,12 @@ export default function BillsPage() {
                   {formatMoney(summary.unpaidAmount || 0, locale)}
                 </div>
                 <div className="text-[11px] font-bold mt-1 text-rose-400">
-                  {locale === 'bn' ? toBengaliNumber(summary.unpaidCount || 0) : summary.unpaidCount || 0} {locale === 'bn' ? 'টি বিল বকেয়া রয়েছে' : 'bills pending'}
+                  {locale === 'bn' ? toBengaliNumber(summary.unpaidCount || 0) : summary.unpaidCount || 0} {locale === 'bn' ? 'টি সাবস্ক্রিপশন বকেয়া রয়েছে' : 'pending payment'}
                 </div>
               </div>
             </div>
 
-            {/* Paid Bills */}
+            {/* Paid & Deducted */}
             <div
               className="p-5 rounded-2xl border shadow-xs transition-all flex flex-col justify-between"
               style={{
@@ -318,7 +324,7 @@ export default function BillsPage() {
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-500">
-                  {t.paidBills || 'Paid & Deducted'}
+                  {t.paidSubscriptions || 'Paid & Deducted'}
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
                   <CheckCircle size={18} weight="bold" />
@@ -329,7 +335,7 @@ export default function BillsPage() {
                   {formatMoney(summary.paidAmount || 0, locale)}
                 </div>
                 <div className="text-[11px] font-bold mt-1 text-emerald-600">
-                  {locale === 'bn' ? toBengaliNumber(summary.paidCount || 0) : summary.paidCount || 0} {locale === 'bn' ? 'টি পরিশোধিত' : 'bills cleared'}
+                  {locale === 'bn' ? toBengaliNumber(summary.paidCount || 0) : summary.paidCount || 0} {locale === 'bn' ? 'টি পরিশোধিত' : 'renewed & paid'}
                 </div>
               </div>
             </div>
@@ -354,7 +360,7 @@ export default function BillsPage() {
                 }}
               >
                 {[
-                  { key: 'all', label: locale === 'bn' ? 'সকল বিল' : 'All Bills', count: summary.totalCount },
+                  { key: 'all', label: locale === 'bn' ? 'সকল সাবস্ক্রিপশন' : 'All Subscriptions', count: summary.totalCount },
                   { key: 'unpaid', label: locale === 'bn' ? 'বকেয়া' : 'Unpaid', count: summary.unpaidCount },
                   { key: 'paid', label: locale === 'bn' ? 'পরিশোধিত' : 'Paid', count: summary.paidCount },
                 ].map((tab) => {
@@ -392,7 +398,7 @@ export default function BillsPage() {
                 <MagnifyingGlass size={16} weight="bold" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  placeholder={locale === 'bn' ? 'বিল বা প্রাপকের নাম খুঁজুন...' : 'Search receiver, notes...'}
+                  placeholder={locale === 'bn' ? 'সার্ভিস বা নোট খুঁজুন...' : 'Search Netflix, Spotify, cloud...'}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="w-full pl-9 pr-8 py-2 rounded-xl text-xs font-bold outline-none border transition-all"
@@ -417,10 +423,11 @@ export default function BillsPage() {
                       color: 'var(--text-secondary)',
                     }}
                   >
-                    <th className="py-3 px-4 font-extrabold">{t.receiverName || 'Receiver / Provider'}</th>
+                    <th className="py-3 px-4 font-extrabold">{t.serviceName || 'Service / App'}</th>
                     <th className="py-3 px-4 font-extrabold">{t.category}</th>
+                    <th className="py-3 px-4 font-extrabold">{t.billingCycle || 'Billing Cycle'}</th>
                     <th className="py-3 px-4 font-extrabold">{t.amount}</th>
-                    <th className="py-3 px-4 font-extrabold">{t.dueDate || 'Due Date'}</th>
+                    <th className="py-3 px-4 font-extrabold">{locale === 'bn' ? 'রিনিউয়াল তারিখ' : 'Renewal Date'}</th>
                     <th className="py-3 px-4 font-extrabold">{t.status}</th>
                     <th className="py-3 px-4 font-extrabold text-right">{t.action || 'Action'}</th>
                   </tr>
@@ -428,27 +435,27 @@ export default function BillsPage() {
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={6} className="py-12 text-center">
+                      <td colSpan={7} className="py-12 text-center">
                         <div className="w-6 h-6 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin mx-auto" />
                       </td>
                     </tr>
-                  ) : bills.length === 0 ? (
+                  ) : subscriptions.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-12 text-center text-slate-400">
+                      <td colSpan={7} className="py-12 text-center text-slate-400">
                         <div className="flex flex-col items-center justify-center gap-2">
-                          <Lightning size={32} weight="duotone" className="opacity-40" />
+                          <Sparkle size={32} weight="duotone" className="opacity-40" />
                           <p className="font-bold text-xs">
-                            {locale === 'bn' ? 'এই মাসে কোনো বিলের রেকর্ড পাওয়া যায়নি' : 'No bills found for this month'}
+                            {locale === 'bn' ? 'এই মাসে কোনো সাবস্ক্রিপশন পাওয়া যায়নি' : 'No subscriptions found for this month'}
                           </p>
                         </div>
                       </td>
                     </tr>
                   ) : (
-                    bills.slice((page - 1) * pageSize, page * pageSize).map((bill) => {
-                      const isPaid = bill.status === 'paid';
+                    subscriptions.slice((page - 1) * pageSize, page * pageSize).map((sub) => {
+                      const isPaid = sub.status === 'paid';
                       return (
                         <tr
-                          key={bill.id}
+                          key={sub.id}
                           className="border-b transition-colors"
                           style={{
                             borderColor: 'var(--border-subtle)',
@@ -461,22 +468,22 @@ export default function BillsPage() {
                             e.currentTarget.style.backgroundColor = 'transparent';
                           }}
                         >
-                          {/* Receiver Name & Notes */}
+                          {/* Service Name & Notes */}
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-2.5">
                               <div
                                 className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
                                 style={{ backgroundColor: 'var(--bg-surface-sunken)' }}
                               >
-                                {getCategoryIcon(bill.category)}
+                                {getServiceIcon(sub.serviceName, sub.category)}
                               </div>
                               <div>
                                 <p className="font-extrabold text-[13px]" style={{ color: 'var(--text-primary)' }}>
-                                  {bill.receiverName}
+                                  {sub.serviceName}
                                 </p>
-                                {bill.notes && (
+                                {sub.notes && (
                                   <p className="text-[11px] font-semibold mt-0.5 truncate max-w-[200px]" style={{ color: 'var(--text-muted)' }}>
-                                    {bill.notes}
+                                    {sub.notes}
                                   </p>
                                 )}
                               </div>
@@ -485,20 +492,31 @@ export default function BillsPage() {
 
                           {/* Category */}
                           <td className="py-3.5 px-4 font-bold" style={{ color: 'var(--text-secondary)' }}>
-                            {bill.category}
+                            {sub.category}
+                          </td>
+
+                          {/* Billing Cycle */}
+                          <td className="py-3.5 px-4 font-bold uppercase text-[11px] tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                            <span
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md"
+                              style={{ backgroundColor: 'var(--bg-surface-sunken)' }}
+                            >
+                              <ArrowsClockwise size={11} weight="bold" />
+                              <span>{sub.billingCycle}</span>
+                            </span>
                           </td>
 
                           {/* Amount */}
                           <td className="py-3.5 px-4 font-black text-[13px]" style={{ color: 'var(--text-primary)' }}>
-                            {formatMoney(bill.amount, locale)}
+                            {formatMoney(sub.amount, locale)}
                           </td>
 
-                          {/* Due Date */}
+                          {/* Renewal Date */}
                           <td className="py-3.5 px-4 font-bold" style={{ color: 'var(--text-muted)' }}>
-                            {bill.dueDate ? (
+                            {sub.renewalDate ? (
                               <span className="flex items-center gap-1.5">
                                 <CalendarBlank size={13} weight="bold" />
-                                {locale === 'bn' ? toBengaliNumber(bill.dueDate) : bill.dueDate}
+                                {locale === 'bn' ? toBengaliNumber(sub.renewalDate) : sub.renewalDate}
                               </span>
                             ) : (
                               '—'
@@ -538,7 +556,7 @@ export default function BillsPage() {
                           <td className="py-3.5 px-4 text-right">
                             <div className="flex items-center justify-end gap-2">
                               <button
-                                onClick={() => handleTogglePay(bill)}
+                                onClick={() => handleTogglePay(sub)}
                                 className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95 ${
                                   isPaid
                                     ? 'bg-slate-200 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 hover:bg-slate-300 dark:hover:bg-zinc-700'
@@ -551,7 +569,7 @@ export default function BillsPage() {
                                       : 'Mark as Unpaid'
                                     : locale === 'bn'
                                       ? 'পরিশোধ করুন ও ব্যালেন্স থেকে কাটুন'
-                                      : 'Pay Bill (Deducts from Balance)'
+                                      : 'Pay Subscription (Deducts from Balance)'
                                 }
                               >
                                 {isPaid ? (
@@ -559,15 +577,15 @@ export default function BillsPage() {
                                 ) : (
                                   <>
                                     <Check size={13} weight="bold" />
-                                    <span>{t.markPaid || 'Pay Bill'}</span>
+                                    <span>{locale === 'bn' ? 'পরিশোধ করুন' : 'Pay Now'}</span>
                                   </>
                                 )}
                               </button>
 
                               <button
-                                onClick={() => handleDelete(bill.id)}
+                                onClick={() => handleDelete(sub.id)}
                                 className="p-1.5 rounded-xl text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                                title="Delete Bill"
+                                title="Delete Subscription"
                               >
                                 <Trash size={15} weight="bold" />
                               </button>
@@ -582,15 +600,15 @@ export default function BillsPage() {
             </div>
 
             {/* Pagination Controls */}
-            {bills.length > pageSize && (
+            {subscriptions.length > pageSize && (
               <div
                 className="p-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 border-t"
                 style={{ backgroundColor: 'var(--bg-surface-sunken)', borderColor: 'var(--border-subtle)' }}
               >
                 <p className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>
                   {locale === 'bn'
-                    ? `মোট ${toBengaliNumber(bills.length)} টির মধ্যে ${toBengaliNumber(Math.min((page - 1) * pageSize + 1, bills.length))} থেকে ${toBengaliNumber(Math.min(page * pageSize, bills.length))} দেখানো হচ্ছে`
-                    : `Showing ${Math.min((page - 1) * pageSize + 1, bills.length)} to ${Math.min(page * pageSize, bills.length)} of ${bills.length} bills`}
+                    ? `মোট ${toBengaliNumber(subscriptions.length)} টির মধ্যে ${toBengaliNumber(Math.min((page - 1) * pageSize + 1, subscriptions.length))} থেকে ${toBengaliNumber(Math.min(page * pageSize, subscriptions.length))} দেখানো হচ্ছে`
+                    : `Showing ${Math.min((page - 1) * pageSize + 1, subscriptions.length)} to ${Math.min(page * pageSize, subscriptions.length)} of ${subscriptions.length} subscriptions`}
                 </p>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -603,7 +621,7 @@ export default function BillsPage() {
                     <CaretLeft size={16} weight="bold" />
                   </button>
 
-                  {Array.from({ length: Math.ceil(bills.length / pageSize) }, (_, i) => i + 1).map((p) => (
+                  {Array.from({ length: Math.ceil(subscriptions.length / pageSize) }, (_, i) => i + 1).map((p) => (
                     <button
                       key={p}
                       onClick={() => setPage(p)}
@@ -622,8 +640,8 @@ export default function BillsPage() {
                   ))}
 
                   <button
-                    onClick={() => setPage((p) => Math.min(Math.ceil(bills.length / pageSize), p + 1))}
-                    disabled={page >= Math.ceil(bills.length / pageSize)}
+                    onClick={() => setPage((p) => Math.min(Math.ceil(subscriptions.length / pageSize), p + 1))}
+                    disabled={page >= Math.ceil(subscriptions.length / pageSize)}
                     className="p-2 rounded-xl text-xs font-bold border transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:bg-white dark:hover:bg-zinc-800 cursor-pointer"
                     style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
                     title="Next page"
@@ -637,7 +655,7 @@ export default function BillsPage() {
         </main>
       </div>
 
-      {/* Add Bill Modal */}
+      {/* Add Subscription Modal */}
       {isAddOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
@@ -653,10 +671,10 @@ export default function BillsPage() {
           >
             <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
-                  <Lightning size={18} weight="bold" />
+                <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center">
+                  <Sparkle size={18} weight="bold" />
                 </div>
-                <h3 className="font-extrabold text-base">{t.addBill || 'Add Utility Bill'}</h3>
+                <h3 className="font-extrabold text-base">{t.addSubscription || 'Add Subscription'}</h3>
               </div>
               <button
                 onClick={() => setIsAddOpen(false)}
@@ -666,17 +684,17 @@ export default function BillsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateBill} className="space-y-3.5">
+            <form onSubmit={handleCreateSub} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
-                  {t.receiverName || 'Receiver / Company Name'} *
+                  {t.serviceName || 'Service / Platform Name'} *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. DESCO, DPDC, WASA, Titas, Dot Internet"
-                  value={formData.receiverName}
-                  onChange={(e) => setFormData({ ...formData, receiverName: e.target.value })}
+                  placeholder="e.g. Netflix, Spotify, ChatGPT Plus, YouTube Premium"
+                  value={formData.serviceName}
+                  onChange={(e) => setFormData({ ...formData, serviceName: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold border outline-none shadow-2xs"
                   style={{
                     backgroundColor: 'var(--bg-surface-sunken)',
@@ -701,18 +719,39 @@ export default function BillsPage() {
                       color: 'var(--text-primary)',
                     }}
                   >
-                    <option value="Electricity">Electricity (বিদ্যুৎ)</option>
-                    <option value="Water">Water (পানি / WASA)</option>
-                    <option value="Gas">Gas (গ্যাস)</option>
-                    <option value="Internet">Internet (ব্রডব্যান্ড)</option>
-                    <option value="Telephone">Telephone / Mobile</option>
-                    <option value="House Rent">House Rent (বাসা ভাড়া)</option>
-                    <option value="Service Charge">Service Charge</option>
-                    <option value="Waste Management">Waste Management</option>
-                    <option value="Other">Other Utility</option>
+                    <option value="Streaming & Video">Streaming (Netflix, Chorki)</option>
+                    <option value="Music & Audio">Music (Spotify, Apple)</option>
+                    <option value="AI & Software">AI & Software (ChatGPT, Claude)</option>
+                    <option value="Cloud & Hosting">Cloud & Hosting (Vercel, AWS)</option>
+                    <option value="Gym & Fitness">Gym & Fitness</option>
+                    <option value="Gaming & Apps">Gaming (PlayStation, Steam)</option>
+                    <option value="Education">Education (Coursera, Udemy)</option>
+                    <option value="Other">Other Subscription</option>
                   </select>
                 </div>
 
+                <div>
+                  <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    {t.billingCycle || 'Billing Cycle'}
+                  </label>
+                  <select
+                    value={formData.billingCycle}
+                    onChange={(e) => setFormData({ ...formData, billingCycle: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl text-xs font-bold border outline-none shadow-2xs"
+                    style={{
+                      backgroundColor: 'var(--bg-surface-sunken)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <option value="monthly">Monthly (মাসিক)</option>
+                    <option value="yearly">Yearly (বাৎসরিক)</option>
+                    <option value="weekly">Weekly (সাপ্তাহিক)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
                     {t.amount} (৳) *
@@ -732,34 +771,15 @@ export default function BillsPage() {
                     }}
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
-                    {t.billingMonth || 'Billing Month'}
-                  </label>
-                  <input
-                    type="month"
-                    value={formData.billingMonth}
-                    onChange={(e) => setFormData({ ...formData, billingMonth: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl text-xs font-bold border outline-none shadow-2xs cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--bg-surface-sunken)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                  />
-                </div>
 
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
-                    {t.dueDate || 'Due Date'}
+                    {locale === 'bn' ? 'রিনিউয়াল তারিখ' : 'Renewal Date'}
                   </label>
                   <input
                     type="date"
-                    value={formData.dueDate}
-                    onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+                    value={formData.renewalDate}
+                    onChange={(e) => setFormData({ ...formData, renewalDate: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl text-xs font-bold border outline-none shadow-2xs cursor-pointer"
                     style={{
                       backgroundColor: 'var(--bg-surface-sunken)',
@@ -776,7 +796,7 @@ export default function BillsPage() {
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Meter #, Customer ID, Notes..."
+                  placeholder="e.g. 4 screens shared, Auto-renewal on card..."
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold border outline-none shadow-2xs"
@@ -802,7 +822,7 @@ export default function BillsPage() {
                   disabled={submitting}
                   className="btn-accent px-5 py-2 rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-1.5"
                 >
-                  {submitting ? '...' : t.save || 'Save Bill'}
+                  {submitting ? '...' : t.save || 'Save Subscription'}
                 </button>
               </div>
             </form>

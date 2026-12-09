@@ -17,8 +17,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         secret:
-          configService.get<string>('jwt.secret') ||
-          'defaultSecretKeyForKhorochApp2026',
+          configService.get<string>('jwt.secret'),
         signOptions: {
           expiresIn: (configService.get<string>('jwt.expiresIn') || '15m') as any,
         },

@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  User,
   EnvelopeSimple,
   ShieldCheck,
   CalendarBlank,
@@ -11,13 +10,11 @@ import {
   Receipt,
   ArrowLeft,
   CheckCircle,
-  CurrencyDollar,
   Sparkle,
   SignOut,
   Camera,
   Trash,
 } from '@phosphor-icons/react';
-import { Sidebar } from '@/components/Sidebar';
 import { useAppStore } from '@/store/appStore';
 import { translations, formatMoney, toBengaliNumber, formatUserName, formatFirstName } from '@/lib/i18n';
 import { api } from '@/lib/api';
@@ -25,7 +22,7 @@ import { toast } from 'sonner';
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, isHydrated, token, locale, logout } = useAppStore();
+  const { user, isHydrated, token, locale, logout, setUser } = useAppStore();
   const t = translations[locale];
   const [stats, setStats] = useState<{
     totalSpent: number;
@@ -38,6 +35,9 @@ export default function ProfilePage() {
   });
   const [loading, setLoading] = useState(true);
 
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({ firstName: '', lastName: '', preferredCurrency: 'BDT' });
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -61,7 +61,7 @@ export default function ProfilePage() {
         setStats({
           totalSpent: dashboardData.budget?.totalSpent || 0,
           budget: dashboardData.budget?.startingBalance || 0,
-          transactionCount: expensesData.total || 0,
+          transactionCount: expensesData.meta?.totalItems || 0,
         });
       } catch (err) {
         console.error('Failed to load profile details:', err);
@@ -91,40 +91,67 @@ export default function ProfilePage() {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const base64 = event.target?.result as string;
-      // Instant optimistic update
-      const updatedUser = { ...user, avatarUrl: base64 };
-      setUser(updatedUser);
-
-      // Attempt backend upload if supported
+    // Shrink to a 192px square first: tiny to store, and it shows up everywhere right away.
+    const img = new Image();
+    img.onload = async () => {
+      const size = 192;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const side = Math.min(img.width, img.height);
+      canvas.getContext('2d')!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(img.src);
+      const avatarUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const previous = user;
+      setUser({ ...user, avatarUrl }); // instant: the dashboard reads the same store
       try {
         setUploadingAvatar(true);
-        const formData = new FormData();
-        formData.append('avatar', file);
-        const res: any = await api.post('/users/me/avatar', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
-        if (res?.data?.avatarUrl || res?.avatarUrl) {
-          setUser({ ...updatedUser, avatarUrl: res.data?.avatarUrl || res.avatarUrl });
-        }
-        toast.success(locale === 'bn' ? 'প্রোফাইল ছবি সফলভাবে আপডেট করা হয়েছে' : 'Profile picture updated successfully');
-      } catch (err) {
-        // Even if backend upload endpoint is missing/fails, base64 is already persisted in local user state
-        toast.success(locale === 'bn' ? 'প্রোফাইল ছবি সফলভাবে সংরক্ষিত হয়েছে' : 'Profile picture saved successfully');
+        await api.patch('/users/me', { avatarUrl });
+        toast.success(locale === 'bn' ? 'প্রোফাইল ছবি আপডেট হয়েছে' : 'Profile picture updated');
+      } catch {
+        setUser(previous);
+        toast.error(locale === 'bn' ? 'ছবি আপলোড করা যায়নি' : 'Could not save the picture');
       } finally {
         setUploadingAvatar(false);
       }
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => toast.error(locale === 'bn' ? 'ছবিটি পড়া যায়নি' : 'That file is not a readable image');
+    img.src = URL.createObjectURL(file);
   };
 
   const handleRemoveAvatar = (e: React.MouseEvent) => {
     e.stopPropagation();
+    const previous = user;
     setUser({ ...user, avatarUrl: undefined });
-    toast.success(locale === 'bn' ? 'প্রোফাইল ছবি মুছে ফেলা হয়েছে' : 'Profile picture removed');
+    api.patch('/users/me', { avatarUrl: '' })
+      .then(() => toast.success(locale === 'bn' ? 'প্রোফাইল ছবি মুছে ফেলা হয়েছে' : 'Profile picture removed'))
+      .catch(() => { setUser(previous); toast.error(locale === 'bn' ? 'মুছে ফেলা যায়নি' : 'Could not remove the picture'); });
   };
+
+  const startEdit = () => {
+    setForm({ firstName: user.firstName || '', lastName: user.lastName || '', preferredCurrency: user.preferredCurrency || 'BDT' });
+    setEditing(true);
+  };
+
+  const handleSave = async () => {
+    if (!form.firstName.trim()) {
+      toast.error(locale === 'bn' ? 'নামের প্রথম অংশ দিন' : 'First name is required');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res: any = await api.patch('/users/me', { ...form, firstName: form.firstName.trim(), lastName: form.lastName.trim() });
+      setUser({ ...user, ...(res.data || form) });
+      setEditing(false);
+      toast.success(locale === 'bn' ? 'প্রোফাইল আপডেট হয়েছে' : 'Profile updated');
+    } catch (err: any) {
+      toast.error(err?.message || (locale === 'bn' ? 'আপডেট করা যায়নি' : 'Could not update profile'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const inputCls = 'w-48 px-3 py-1.5 rounded-lg border text-xs font-bold text-right bg-transparent outline-none focus:border-emerald-500';
+  const inputStyle = { borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' };
 
   const handleLogout = () => {
     logout();
@@ -139,10 +166,8 @@ export default function ProfilePage() {
       className="min-h-screen flex transition-colors duration-150"
       style={{ backgroundColor: 'var(--bg-page)', color: 'var(--text-primary)' }}
     >
-      <Sidebar />
-
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <main className="p-6 lg:p-8 space-y-6 max-w-[1200px] w-full mx-auto dashboard-scaled-text">
+        <main className="p-4 pb-24 sm:p-6 lg:p-8 space-y-6 max-w-[1200px] w-full mx-auto dashboard-scaled-text">
           {/* Header */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -286,18 +311,28 @@ export default function ProfilePage() {
             {/* Account Information Card */}
             <div className="surface-card p-6 space-y-4">
               <h3 className="text-sm font-bold tracking-tight pb-2 border-b" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}>
-                {t.accountInfo}
+                <span className="flex items-center justify-between">
+                  {t.accountInfo}
+                  {editing ? (
+                    <span className="flex gap-2">
+                      <button onClick={() => setEditing(false)} disabled={saving} className="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer" style={{ color: 'var(--text-secondary)' }}>{t.cancel}</button>
+                      <button onClick={handleSave} disabled={saving} className="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer bg-emerald-600 text-white disabled:opacity-60">{saving ? '…' : (locale === 'bn' ? 'সংরক্ষণ' : 'Save')}</button>
+                    </span>
+                  ) : (
+                    <button onClick={startEdit} className="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer" style={{ color: 'var(--accent)' }}>{t.edit}</button>
+                  )}
+                </span>
               </h3>
 
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between py-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
                   <span className="font-medium" style={{ color: 'var(--text-muted)' }}>{t.firstName}</span>
-                  <span className="font-bold" style={{ color: 'var(--text-primary)' }}>{formatFirstName(user.firstName, locale) || '—'}</span>
+                  {editing ? <input className={inputCls} style={inputStyle} value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} /> : <span className="font-bold" style={{ color: 'var(--text-primary)' }}>{formatFirstName(user.firstName, locale) || '—'}</span>}
                 </div>
 
                 <div className="flex items-center justify-between py-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
                   <span className="font-medium" style={{ color: 'var(--text-muted)' }}>{t.lastName}</span>
-                  <span className="font-bold" style={{ color: 'var(--text-primary)' }}>{formatFirstName(user.lastName, locale) || '—'}</span>
+                  {editing ? <input className={inputCls} style={inputStyle} value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} /> : <span className="font-bold" style={{ color: 'var(--text-primary)' }}>{formatFirstName(user.lastName, locale) || '—'}</span>}
                 </div>
 
                 <div className="flex items-center justify-between py-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -307,7 +342,7 @@ export default function ProfilePage() {
 
                 <div className="flex items-center justify-between py-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
                   <span className="font-medium" style={{ color: 'var(--text-muted)' }}>{t.preferredCurrency}</span>
-                  <span className="font-bold" style={{ color: 'var(--text-primary)' }}>{user.preferredCurrency || (locale === 'bn' ? 'টাকা (৳)' : 'BDT (৳)')}</span>
+                  {editing ? <select className={inputCls} style={inputStyle} value={form.preferredCurrency} onChange={(e) => setForm({ ...form, preferredCurrency: e.target.value })}><option value="BDT">BDT (৳)</option><option value="USD">USD ($)</option></select> : <span className="font-bold" style={{ color: 'var(--text-primary)' }}>{user.preferredCurrency || (locale === 'bn' ? 'টাকা (৳)' : 'BDT (৳)')}</span>}
                 </div>
 
                 <div className="flex items-center justify-between py-1.5">

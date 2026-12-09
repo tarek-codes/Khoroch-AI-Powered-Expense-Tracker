@@ -231,7 +231,7 @@ async function runSeed() {
     username: process.env.DATABASE_USER,
     password: process.env.DATABASE_PASSWORD,
     database: process.env.DATABASE_NAME || 'defaultdb',
-    ssl: { rejectUnauthorized: false },
+    ssl: isSsl ? { rejectUnauthorized: false } : false,
     entities: [
       User,
       Category,
@@ -585,6 +585,49 @@ async function runSeed() {
     }
   }
   console.log('✅ Demo subscriptions seeded.');
+
+  // 4. Demo budget + expenses so a fresh demo login has something on the dashboard
+  const budgetRepo = dataSource.getRepository(MonthlyBudget);
+  const expenseRepo = dataSource.getRepository(Expense);
+  const seedNow = new Date();
+  const month = seedNow.getMonth() + 1;
+  const year = seedNow.getFullYear();
+  let budget = await budgetRepo.findOne({ where: { userId: demoUser.id, month, year } });
+  if (!budget) {
+    budget = await budgetRepo.save(budgetRepo.create({ userId: demoUser.id, month, year, startingBalance: 25000, currency: CurrencyCode.BDT }));
+  }
+  if ((await expenseRepo.count({ where: { userId: demoUser.id } })) === 0) {
+    const cash = await paymentMethodRepo.findOne({ where: { name: 'Cash' } });
+    const bkash = await paymentMethodRepo.findOne({ where: { name: 'bKash' } });
+    const samples: [string, string, number, string, number][] = [
+      // [category, description, amount, merchant, days ago]
+      ['Food & Dining', 'Shwapno', 850, 'Shwapno', 0],
+      ['Transportation', 'Uber', 250, 'Uber', 2],
+      ['Housing', 'Dinner', 680, 'Restaurant', 4],
+      ['Shopping', 'Internet', 1200, 'Link3', 6],
+      ['Health & Medical', 'Pharmacy', 2400, 'Lazz Pharma', 3],
+    ];
+    for (const [catName, description, amount, merchant, daysAgo] of samples) {
+      const category = await categoryRepo.findOne({ where: { name: catName } });
+      if (!category) continue;
+      const d = new Date(seedNow.getTime() - daysAgo * 864e5);
+      await expenseRepo.save(
+        expenseRepo.create({
+          userId: demoUser.id,
+          monthlyBudgetId: budget.id,
+          categoryId: category.id,
+          paymentMethodId: (daysAgo % 2 ? bkash : cash)?.id,
+          amount,
+          currency: CurrencyCode.BDT,
+          description,
+          merchant,
+          expenseDate: d.toISOString().split('T')[0],
+          isConfirmed: true,
+        }),
+      );
+    }
+  }
+  console.log('✅ Demo budget and expenses seeded.');
 
   await dataSource.destroy();
   console.log('Seeding finished successfully.');

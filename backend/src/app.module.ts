@@ -62,7 +62,7 @@ import { AppController } from './app.controller';
           username: config.get<string>('database.user'),
           password: config.get<string>('database.password'),
           database: config.get<string>('database.name'),
-          ssl: { rejectUnauthorized: false },
+          ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
           entities: [
             User,
             Category,
@@ -78,7 +78,7 @@ import { AppController } from './app.controller';
             UtilityBill,
             Subscription,
           ],
-          synchronize: true, // auto synchronize schema in dev
+          synchronize: process.env.NODE_ENV !== 'production', // auto schema sync is for dev only: in production it can drop columns
           logging: false,
         };
       },

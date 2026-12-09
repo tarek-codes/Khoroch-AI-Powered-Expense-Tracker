@@ -6,15 +6,13 @@ import {
   X,
   Microphone,
   Check,
-  Lightning,
   Globe,
-  Trash,
   Sparkle,
   CircleNotch,
 } from '@phosphor-icons/react';
 import { api } from '@/lib/api';
 import { useAppStore } from '@/store/appStore';
-import { translations, formatMoney, toBengaliNumber } from '@/lib/i18n';
+import { translations, toBengaliNumber } from '@/lib/i18n';
 import { toast } from 'sonner';
 
 interface VoiceModalProps {

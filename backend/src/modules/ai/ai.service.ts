@@ -92,7 +92,7 @@ export class AiService {
     const startTime = Date.now();
     const categories = await this.categoryRepository.find({
       where: { isEnabled: true },
-      relations: ['subcategories'],
+      relations: { subcategories: true },
     });
     const paymentMethods = await this.paymentMethodRepository.find({
       where: { isEnabled: true },
@@ -244,7 +244,7 @@ Return ONLY valid JSON matching this exact structure:
 
     const categories = await this.categoryRepository.find({
       where: { isEnabled: true },
-      relations: ['subcategories'],
+      relations: { subcategories: true },
     });
     const paymentMethods = await this.paymentMethodRepository.find({
       where: { isEnabled: true },
@@ -390,7 +390,7 @@ Return ONLY valid JSON matching this exact structure:
     }
     const categories = await this.categoryRepository.find({
       where: { isEnabled: true },
-      relations: ['subcategories'],
+      relations: { subcategories: true },
     });
     const paymentMethods = await this.paymentMethodRepository.find({
       where: { isEnabled: true },

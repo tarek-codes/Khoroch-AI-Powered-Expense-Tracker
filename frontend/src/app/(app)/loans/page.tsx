@@ -3,10 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
-import * as Label from '@radix-ui/react-label';
 import {
   ArrowsLeftRight,
-  HandCoins,
   Plus,
   MagnifyingGlass,
   CheckCircle,
@@ -15,10 +13,6 @@ import {
   X,
   ArrowUpRight,
   ArrowDownLeft,
-  CalendarBlank,
-  User,
-  CurrencyDollar,
-  Sparkle,
   Wallet,
   CaretLeft,
   CaretRight,
@@ -26,7 +20,6 @@ import {
 import { api } from '@/lib/api';
 import { useAppStore } from '@/store/appStore';
 import { translations, formatMoney, toBengaliNumber } from '@/lib/i18n';
-import { Sidebar } from '@/components/Sidebar';
 import { HeaderControls } from '@/components/HeaderControls';
 import { toast } from 'sonner';
 
@@ -107,7 +100,7 @@ export default function LoansPage() {
         notes: formData.notes || undefined,
       };
 
-      const res: any = await api.post('/loans', payload);
+      await api.post('/loans', payload);
       toast.success(
         formData.type === 'lend'
           ? `Lent ৳${formData.amount} to ${formData.personName} (deducted from balance)`
@@ -132,7 +125,7 @@ export default function LoansPage() {
 
   const handleSettle = async (id: string, currentStatus: string, type: string, person: string, amount: number) => {
     try {
-      const res: any = await api.patch(`/loans/${id}/settle`, {});
+      await api.patch(`/loans/${id}/settle`, {});
       if (currentStatus === 'pending') {
         toast.success(
           type === 'lend'
@@ -218,10 +211,8 @@ export default function LoansPage() {
       className="min-h-screen flex transition-colors duration-150"
       style={{ backgroundColor: 'var(--bg-page)', color: 'var(--text-primary)' }}
     >
-      <Sidebar />
-
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <main className="p-6 lg:p-8 space-y-6 max-w-[1520px] w-full mx-auto dashboard-scaled-text">
+        <main className="p-4 pb-24 sm:p-6 lg:p-8 space-y-6 max-w-[1520px] w-full mx-auto dashboard-scaled-text">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -245,7 +236,7 @@ export default function LoansPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <HeaderControls />
             </div>
           </div>

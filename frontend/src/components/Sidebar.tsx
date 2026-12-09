@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { warmApi } from '@/lib/api';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   SquaresFour,
@@ -31,6 +32,10 @@ export const Sidebar: React.FC<SidebarProps> = () => {
   const { user, locale, logout } = useAppStore();
   const t = translations[locale];
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => { setCollapsed(localStorage.getItem('khoroch_sidebar') === '1'); }, []);
+  useEffect(() => { if (user) warmApi(); }, [user?.id]);
+  const toggle = () => setCollapsed((c) => { localStorage.setItem('khoroch_sidebar', c ? '0' : '1'); return !c; });
 
   const handleLogout = () => {
     logout();
@@ -51,112 +56,63 @@ export const Sidebar: React.FC<SidebarProps> = () => {
 
   return (
     <>
-      {/* ─── Desktop / Tablet Sidebar (Hidden on Mobile < lg) ─── */}
+      {/* ─── Desktop sidebar: compact, collapsible to an icon rail ─── */}
       <aside
-        className="hidden lg:flex w-68 min-h-screen flex-col pt-8 pb-6 px-5.5 shrink-0 transition-colors duration-150 sticky top-0 h-screen overflow-y-auto justify-between"
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderRight: '1px solid var(--border-primary)',
-        }}
+        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-screen py-4 px-2.5 gap-1 transition-[width] duration-200 ${collapsed ? 'w-[68px]' : 'w-52'}`}
+        style={{ backgroundColor: '#143627' }}
       >
-        <div className="space-y-7 flex-1">
-          {/* Brand & Logo Header (Brought down from top with ample spacing and larger logo) */}
-          <div className="pb-4 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-            <Link href="/dashboard" className="block group">
-              <div className="w-full flex items-center justify-start">
-                <img
-                  src="/logo-smooth-rounded.svg"
-                  alt="খরচ"
-                  className="h-20 sm:h-22 w-auto object-contain object-left transition-transform group-hover:scale-103"
-                />
-              </div>
-              <p
-                className="text-[11.5px] font-black uppercase tracking-wider mt-2 px-1"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                AI Expense Tracker
-              </p>
-            </Link>
-          </div>
-
-          {/* Navigation Menu */}
-          <div className="space-y-1.5">
-            <p
-              className="text-xs font-black uppercase tracking-wider px-4 mb-2.5"
-              style={{ color: 'var(--accent)' }}
-            >
-              Menu
-            </p>
-
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center justify-between px-4 py-3 rounded-2xl text-[15.5px] font-extrabold transition-all duration-150 relative ${
-                    isActive ? 'shadow-xs' : ''
-                  }`}
-                  style={{
-                    backgroundColor: isActive ? 'var(--accent-subtle)' : 'transparent',
-                    color: isActive ? 'var(--accent-text)' : 'var(--text-primary)',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isActive) {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
-                      e.currentTarget.style.color = 'var(--accent)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isActive) {
-                      e.currentTarget.style.backgroundColor = 'transparent';
-                      e.currentTarget.style.color = 'var(--text-primary)';
-                    }
-                  }}
-                >
-                  <div className="flex items-center gap-3.5">
-                    <Icon
-                      size={22}
-                      weight={isActive ? 'fill' : 'bold'}
-                      style={{ color: isActive ? 'var(--accent)' : 'var(--text-primary)' }}
-                    />
-                    <span className="tracking-tight">{item.name}</span>
-                  </div>
-
-                  {isActive && (
-                    <span
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    />
-                  )}
-                </Link>
-              );
-            })}
-
-            {/* Sign Out Button placed right beneath Settings */}
-            <div className="pt-2 mt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-              <button
-                onClick={handleLogout}
-                className="w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[15px] font-extrabold transition-all duration-150 active:scale-95 group cursor-pointer"
-                style={{
-                  backgroundColor: 'transparent',
-                  color: 'var(--destructive)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--destructive-subtle)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }}
-                title={locale === 'bn' ? 'অ্যাকাউন্ট থেকে লগআউট করুন' : 'Sign out of your account'}
-              >
-                <SignOut size={22} weight="bold" className="group-hover:-translate-x-0.5 transition-transform" />
-                <span>{t.logout || 'Sign Out'}</span>
-              </button>
-            </div>
-          </div>
+        <div className={`flex mb-6 ${collapsed ? 'flex-col items-center gap-3' : 'items-center justify-between pl-1'}`}>
+          <Link href="/dashboard" aria-label="খরচ" className="block" style={collapsed ? undefined : { paddingLeft: 4 }}>
+            {/* collapsed: the coin alone, expanded: coin + wordmark */}
+            <img src={collapsed ? "/logo-coin.svg" : "/logo-sidebar.svg"} width={collapsed ? 40 : 95} height={collapsed ? 40 : 52} alt="খরচ" className="w-auto max-w-none" style={{ height: collapsed ? 40 : 52 }} />
+          </Link>
+          <button
+            onClick={toggle}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="p-2 rounded-xl cursor-pointer"
+            style={{ color: 'rgba(241,238,227,0.8)' }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+          >
+            <List size={20} weight="bold" />
+          </button>
         </div>
+
+        <nav className="flex flex-col gap-0.5 flex-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                title={collapsed ? item.name : undefined}
+                className={`flex items-center gap-3 rounded-xl text-sm font-medium h-10 ${collapsed ? 'justify-center' : 'px-3'}`}
+                style={{
+                  backgroundColor: isActive ? 'rgba(241,238,227,0.16)' : 'transparent',
+                  color: isActive ? '#FFFFFF' : 'rgba(241,238,227,0.72)',
+                }}
+                onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.08)'; }}
+                onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.backgroundColor = 'transparent'; }}
+              >
+                <Icon size={20} weight={isActive ? 'fill' : 'regular'} className="shrink-0" />
+                {!collapsed && <span className="truncate">{item.name}</span>}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <button
+          onClick={handleLogout}
+          title={collapsed ? (t.logout || 'Sign Out') : undefined}
+          className={`flex items-center gap-3 rounded-xl text-sm font-medium h-10 cursor-pointer ${collapsed ? 'justify-center' : 'px-3'}`}
+          style={{ color: 'rgba(241,238,227,0.72)' }}
+          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(248,113,113,0.18)'; e.currentTarget.style.color = '#FCA5A5'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = 'rgba(241,238,227,0.72)'; }}
+        >
+          <SignOut size={20} className="shrink-0" />
+          {!collapsed && <span>{t.logout || 'Sign Out'}</span>}
+        </button>
       </aside>
 
       {/* ─── Mobile Drawer Overlay & Modal Sidebar ─── */}

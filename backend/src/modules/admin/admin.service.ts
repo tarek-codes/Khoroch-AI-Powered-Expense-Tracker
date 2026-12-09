@@ -76,7 +76,7 @@ export class AdminService {
   async getUserDetails(id: string) {
     const user = await this.userRepository.findOne({
       where: { id },
-      relations: ['budgets'],
+      relations: { budgets: true },
     });
     if (!user) {
       throw new NotFoundException('User not found');
@@ -124,7 +124,7 @@ export class AdminService {
   // CATEGORY MANAGEMENT
   async listAllCategories() {
     return await this.categoryRepository.find({
-      relations: ['subcategories'],
+      relations: { subcategories: true },
       order: { sortOrder: 'ASC' },
     });
   }
@@ -227,7 +227,7 @@ export class AdminService {
   // EXPENSES AUDIT
   async listAllExpenses(page = 1, limit = 20) {
     const [items, totalItems] = await this.expenseRepository.findAndCount({
-      relations: ['user', 'category', 'paymentMethod', 'receipt'],
+      relations: { user: true, category: true, paymentMethod: true, receipt: true },
       order: { createdAt: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
@@ -285,7 +285,7 @@ export class AdminService {
 
   async listAiLogs(page = 1, limit = 20) {
     const [items, totalItems] = await this.aiLogRepository.findAndCount({
-      relations: ['user', 'receipt'],
+      relations: { user: true, receipt: true },
       order: { createdAt: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,

@@ -5,14 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as Label from '@radix-ui/react-label';
 import {
-  User,
-  EnvelopeSimple,
-  LockKey,
   Eye,
   EyeSlash,
-  CheckCircle,
-  Sparkle,
-  ShieldCheck,
   ArrowRight,
 } from '@phosphor-icons/react';
 import { api } from '@/lib/api';
@@ -90,6 +84,7 @@ export default function RegisterPage() {
         preferredLocale: locale,
       });
 
+      sessionStorage.removeItem('khoroch_dash');
       setUser(res.data.user, res.data.accessToken);
       toast.success(
         locale === 'bn'

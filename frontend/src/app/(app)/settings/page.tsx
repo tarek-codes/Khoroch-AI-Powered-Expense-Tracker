@@ -6,22 +6,14 @@ import {
   Gear,
   Moon,
   Sun,
-  Globe,
   SignOut,
-  Bell,
   LockKey,
-  ShieldCheck,
-  User,
-  Sliders,
   Sparkle,
-  Wallet,
-  ArrowCounterClockwise,
   Check,
 } from '@phosphor-icons/react';
 import { api } from '@/lib/api';
-import { useAppStore, ThemeMode } from '@/store/appStore';
-import { translations, Locale } from '@/lib/i18n';
-import { Sidebar } from '@/components/Sidebar';
+import { useAppStore, } from '@/store/appStore';
+import { translations, } from '@/lib/i18n';
 import { HeaderControls } from '@/components/HeaderControls';
 import { toast } from 'sonner';
 
@@ -96,10 +88,8 @@ export default function SettingsPage() {
       className="min-h-screen flex transition-colors duration-150"
       style={{ backgroundColor: 'var(--bg-page)', color: 'var(--text-primary)' }}
     >
-      <Sidebar />
-
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <main className="p-6 lg:p-8 space-y-6 max-w-[1200px] w-full mx-auto dashboard-scaled-text">
+        <main className="p-4 pb-24 sm:p-6 lg:p-8 space-y-6 max-w-[1200px] w-full mx-auto dashboard-scaled-text">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>

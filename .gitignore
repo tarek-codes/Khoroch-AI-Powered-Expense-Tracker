@@ -8,6 +8,8 @@ node_modules/
 
 # Next.js
 .next/
+.next-prod/
+.next-dev/
 out/
 
 # NestJS
@@ -35,3 +37,9 @@ coverage/
 
 # Misc
 *.tsbuildinfo
+
+# Local tooling and audit dumps
+.claude/
+lighthouse.json
+updated_lighthouse.json
+.vercel

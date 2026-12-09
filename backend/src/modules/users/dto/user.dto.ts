@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsEnum, MinLength } from 'class-validator';
+import { IsString, IsOptional, IsEnum, MinLength, MaxLength, Matches } from 'class-validator';
 import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
 import { CurrencyCode } from '@/common/enums';
 
@@ -17,6 +17,14 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsEnum(CurrencyCode)
   preferredCurrency?: CurrencyCode;
+
+  // Small resized picture sent as a data URL, or an https link; empty string removes it.
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(150000)
+  @Matches(/^(|https:\/\/\S+|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/)
+  avatarUrl?: string;
 
   @ApiPropertyOptional({ example: 'bn' })
   @IsOptional()

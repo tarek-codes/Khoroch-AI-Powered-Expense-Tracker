@@ -5,7 +5,6 @@ import {
   CreditCard,
   Money,
   Bank,
-  DeviceMobile,
   Wallet,
 } from '@phosphor-icons/react';
 

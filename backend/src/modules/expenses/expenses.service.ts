@@ -125,13 +125,7 @@ export class ExpensesService {
   async findOne(userId: string, id: string) {
     const expense = await this.expenseRepository.findOne({
       where: { id, userId },
-      relations: [
-        'category',
-        'subcategory',
-        'paymentMethod',
-        'items',
-        'receipt',
-      ],
+      relations: { category: true, subcategory: true, paymentMethod: true, items: true, receipt: true },
     });
 
     if (!expense) {

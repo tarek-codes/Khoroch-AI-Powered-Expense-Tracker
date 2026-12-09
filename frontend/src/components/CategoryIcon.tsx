@@ -26,8 +26,6 @@ import {
   Gift,
   DotsThreeCircle,
   Coins,
-  CreditCard,
-  Sparkle,
 } from '@phosphor-icons/react';
 
 const iconLookup: Record<string, React.ElementType> = {
