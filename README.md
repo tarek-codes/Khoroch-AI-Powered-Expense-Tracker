@@ -75,7 +75,7 @@ npm install
 # JWT_SECRET, JWT_REFRESH_SECRET, GOOGLE_AI_API_KEY
 # Optional: CLOUDINARY_*, FRONTEND_URL
 
-# Run database seeds (creates default categories, payment methods, demo data)
+# Run database seeds (default categories, payment methods, settings, demo accounts + sample data)
 npm run seed
 
 # Start development server
@@ -104,13 +104,32 @@ Frontend runs on **`http://localhost:3000`**.
 
 ---
 
-## ☁️ Deploying Frontend to Vercel
+## ☁️ Deployment
 
-1. Import this repository in [Vercel](https://vercel.com/new).
-2. Set the **Root Directory** to `frontend` (uses `frontend/vercel.json`).
-3. Add the environment variable under **Project Settings → Environment Variables**:
-   - `NEXT_PUBLIC_API_URL` = `https://<your-deployed-backend>/api/v1`
-4. On your backend, add your Vercel URL (e.g. `https://khorochbd.vercel.app`) to `FRONTEND_URL` so CORS allows browser requests.
+Live: **[khorochbd.vercel.app](https://khorochbd.vercel.app)** (frontend on Vercel) talking to **khoroch-api.onrender.com** (API + Postgres on Render).
+
+### Backend → Render (Blueprint)
+
+`render.yaml` at the repo root defines the API (`khoroch-api`) and its own Postgres (`khoroch-db`). No secrets are needed to create it.
+
+1. In Render choose **New → Blueprint**, pick this repository and click **Deploy Blueprint**.
+2. Render wires `DATABASE_URL` itself and generates `JWT_SECRET` / `JWT_REFRESH_SECRET`.
+3. On first start the API runs the idempotent seed (`npm run seed`): it creates the tables and fills categories, payment methods and settings. `SEED_DEMO=false` keeps the known-password demo accounts and sample data **out of production**.
+4. In the service's **Environment** tab add the optional keys:
+   - `GOOGLE_AI_API_KEY` — voice and receipt AI
+   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — receipt and avatar uploads
+5. `FRONTEND_URL` (comma-separated list of allowed browser origins) is already set to the Vercel URL; change it if you use another domain.
+
+> **Free-plan notes:** Render deletes free databases after 30 days, so upgrade or move to a hosted Postgres before then. There is no admin account in production: register a normal account, then set its `role` to `admin` in the database.
+
+**Keep the free API awake:** `.github/workflows/keep-api-awake.yml` pings the API every 10 minutes so Render's free plan never sleeps. If your API address differs from `https://khoroch-api.onrender.com/api/v1`, set the repository variable `API_URL` (Settings → Secrets and variables → Actions → Variables).
+
+### Frontend → Vercel
+
+1. Import this repository in [Vercel](https://vercel.com/new) and set the **Root Directory** to `frontend` (uses `frontend/vercel.json`).
+2. Add the environment variable under **Project Settings → Environment Variables**:
+   - `NEXT_PUBLIC_API_URL` = `https://khoroch-api.onrender.com/api/v1`
+3. Redeploy without the build cache, because `NEXT_PUBLIC_*` values are baked in at build time.
 
 ---
 
@@ -119,6 +138,8 @@ Frontend runs on **`http://localhost:3000`**.
 ```text
 khoroch-ai-powered-expense-tracker/
 ├── .env.example
+├── render.yaml                  # Render Blueprint: API + Postgres
+├── .github/workflows/           # keep-api-awake cron (pings the free Render API)
 ├── backend/
 │   └── src/
 │       ├── common/              # Guards, filters, interceptors, decorators
@@ -165,12 +186,14 @@ khoroch-ai-powered-expense-tracker/
 
 ---
 
-## 🔒 Default Credentials (After Seeding)
+## 🔒 Demo Credentials (local development only)
+
+Created by `npm run seed` when `SEED_DEMO` is not `false`. They do **not** exist in the production deployment, and you should never create them on a public database.
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| **Admin** | `admin@khoroch.app` | `Admin@123` |
-| **Demo User** | `tarek@khoroch.app` | `User@123` |
+| **Admin** | `admin@khoroch.app` | `Admin123!` |
+| **Demo User** | `user@khoroch.app` | `User123!` |
 
 ---
 
