@@ -264,9 +264,14 @@ async function runSeed() {
   const paymentMethodRepo = dataSource.getRepository(PaymentMethod);
   const settingRepo = dataSource.getRepository(SystemSetting);
 
+  // SEED_DEMO=false (used in production) skips the known-password demo accounts and sample data.
+  const withDemo = process.env.SEED_DEMO !== 'false';
+  let admin: User | null = null;
+  let demoUser: User | null = null;
+  if (withDemo) {
   // 1. Seed Default Admin User
   const adminEmail = 'admin@khoroch.app';
-  let admin = await userRepo.findOne({ where: { email: adminEmail } });
+  admin = await userRepo.findOne({ where: { email: adminEmail } });
   if (!admin) {
     const hashedPassword = await bcrypt.hash('Admin123!', 10);
     admin = userRepo.create({
@@ -287,7 +292,7 @@ async function runSeed() {
 
   // 2. Seed Default Demo User
   const demoEmail = 'user@khoroch.app';
-  let demoUser = await userRepo.findOne({ where: { email: demoEmail } });
+  demoUser = await userRepo.findOne({ where: { email: demoEmail } });
   if (!demoUser) {
     const hashedPassword = await bcrypt.hash('User123!', 10);
     demoUser = userRepo.create({
@@ -302,6 +307,8 @@ async function runSeed() {
     });
     await userRepo.save(demoUser);
     console.log('✅ Demo user created: user@khoroch.app / User123!');
+  }
+
   }
 
   // 3. Seed Categories & Subcategories
@@ -373,13 +380,14 @@ async function runSeed() {
         key: s.key,
         value: s.value,
         description: s.description,
-        updatedBy: admin.id,
+        updatedBy: admin?.id,
       });
       await settingRepo.save(setting);
     }
   }
   console.log('✅ System settings seeded.');
 
+  if (withDemo) {
   // 6. Seed Demo Utility Bills
   const billRepo = dataSource.getRepository(UtilityBill);
   const now = new Date();
@@ -634,6 +642,7 @@ async function runSeed() {
     }
   }
   console.log('✅ Demo budget and expenses seeded.');
+  }
 
   await dataSource.destroy();
   console.log('Seeding finished successfully.');
